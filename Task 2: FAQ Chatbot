@@ -1,0 +1,53 @@
+
+import re
+import math
+from collections import Counter
+
+print("WELCOME TO FAQ CHATBOT")
+
+faqs = {
+    "what is python": "Python is a high-level programming language.",
+    "what is ai": "AI means Artificial Intelligence.",
+    "what is machine learning": "Machine Learning allows computers to learn from data.",
+    "what is a variable": "A variable stores data in a program.",
+    "what is a function": "A function is a reusable block of code.",
+    "what is a list": "A list is an ordered and changeable collection."
+}
+
+def tokenize(text):
+    return re.findall(r"[a-z]+", text.lower())
+
+def similarity(text1, text2):
+    words1 = Counter(tokenize(text1))
+    words2 = Counter(tokenize(text2))
+
+    all_words = set(words1) | set(words2)
+
+    dot = sum(words1[w] * words2[w] for w in all_words)
+
+    norm1 = math.sqrt(sum(v**2 for v in words1.values()))
+    norm2 = math.sqrt(sum(v**2 for v in words2.values()))
+
+    if norm1 == 0 or norm2 == 0:
+        return 0
+
+    return dot / (norm1 * norm2)
+
+while True:
+    question = input("\nYou: ")
+
+    if question.lower() == "exit":
+        print("Chatbot: Thank you!")
+        break
+
+    best_question = max(
+        faqs,
+        key=lambda q: similarity(question, q)
+    )
+
+    score = similarity(question, best_question)
+
+    if score < 0.12:
+        print("Chatbot: Sorry, I don't know the answer.")
+    else:
+        print("Chatbot:", faqs[best_question])
