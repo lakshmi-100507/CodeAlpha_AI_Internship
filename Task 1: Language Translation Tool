@@ -1,0 +1,48 @@
+
+import urllib.parse
+import urllib.request
+import json
+
+print("LANGUAGE TRANSLATION TOOL")
+
+languages = {
+    "English": "en",
+    "Telugu": "te",
+    "Hindi": "hi",
+    "Tamil": "ta"
+}
+
+text = input("Enter text: ")
+
+print("Available languages:", list(languages.keys()))
+
+source = input("Enter source language: ")
+target = input("Enter target language: ")
+
+if source not in languages or target not in languages:
+    print("Invalid language selection")
+else:
+    try:
+        pair = languages[source] + "|" + languages[target]
+
+        params = urllib.parse.urlencode({
+            "q": text,
+            "langpair": pair
+        })
+
+        url = "https://api.mymemory.translated.net/get?" + params
+
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+
+        response = urllib.request.urlopen(request, timeout=20)
+        data = json.loads(response.read().decode("utf-8"))
+
+        result = data["responseData"]["translatedText"]
+
+        print("\nTranslated Text:", result)
+
+    except Exception as e:
+        print("Translation failed:", e)
