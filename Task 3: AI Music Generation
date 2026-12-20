@@ -1,0 +1,93 @@
+
+import numpy as np
+import tensorflow as tf
+import pretty_midi
+
+# Original sample music notes
+notes = [
+    60, 62, 64, 67, 64, 62, 60, 55,
+    60, 64, 67, 72, 67, 64, 62, 60
+]
+
+# Prepare training data
+sequence_length = 4
+data = notes * 30
+
+X = []
+y = []
+
+for i in range(len(data) - sequence_length):
+    X.append(data[i:i + sequence_length])
+    y.append(data[i + sequence_length])
+
+X = np.array(X, dtype=np.float32) / 127
+y = np.array(y, dtype=np.float32) / 127
+
+X = X.reshape(-1, sequence_length, 1)
+
+# Build LSTM model
+model = tf.keras.Sequential([
+    tf.keras.layers.Input(shape=(4, 1)),
+    tf.keras.layers.LSTM(64),
+    tf.keras.layers.Dense(32, activation="relu"),
+    tf.keras.layers.Dense(1, activation="sigmoid")
+])
+
+model.compile(
+    optimizer="adam",
+    loss="mse"
+)
+
+# Train model
+print("Training AI Music Model...")
+
+model.fit(
+    X, y,
+    epochs=25,
+    batch_size=16,
+    verbose=1
+)
+
+# Generate new music
+generated = notes[:4]
+
+for i in range(32):
+    sequence = np.array(
+        generated[-4:], dtype=np.float32
+    ) / 127
+
+    sequence = sequence.reshape(1, 4, 1)
+
+    prediction = model.predict(
+        sequence, verbose=0
+    )[0][0] * 127
+
+    generated.append(
+        int(np.clip(round(prediction), 48, 84))
+    )
+
+# Convert notes into MIDI
+midi = pretty_midi.PrettyMIDI()
+
+instrument = pretty_midi.Instrument(program=0)
+
+start = 0.0
+
+for pitch in generated:
+    note = pretty_midi.Note(
+        velocity=90,
+        pitch=int(pitch),
+        start=start,
+        end=start + 0.35
+    )
+
+    instrument.notes.append(note)
+    start += 0.4
+
+midi.instruments.append(instrument)
+
+midi.write("generated_music.mid")
+
+print("AI Music Generated Successfully!")
+print("File: generated_music.mid")
+print("Generated Notes:", generated)
